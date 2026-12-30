@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["*-v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Build
+        run: cargo build --workspace --release --locked
+      - name: Package
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          foreach ($dir in Get-ChildItem -Directory | Where-Object { Test-Path "$_/plugin.toml" }) {
+            $id = $dir.Name
+            # A tag releases only its own plugin.
+            if ($env:TAG -and $env:TAG -notmatch "^$([regex]::Escape($id))-v\d") { continue }
+            $version = if ($env:TAG) { $env:TAG } else { "$id-dev" }
+            $exe = (Select-String "$dir/plugin.toml" -Pattern '^run = "(.+)"').Matches[0].Groups[1].Value
+            $folder = "pack/$id/plugins/$id"
+            New-Item -ItemType Directory $folder | Out-Null
+            Copy-Item "target/release/$exe", "$dir/plugin.toml", "$dir/README.md", LICENSE $folder
+            $zip = "$version-windows-x64.zip"
+            Compress-Archive "pack/$id/plugins" "out/$zip"
+            $hash = (Get-FileHash "out/$zip" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $zip" | Set-Content "out/$zip.sha256"
+          }
+          if (-not (Get-ChildItem out)) { throw "No plugin belongs to the tag $env:TAG" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: out/
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag

@@ -1,0 +1,6 @@
+# Text recognition with the engine built into Windows.
+api = 1
+name = "Recognize text"
+name_zh = "识别文字"
+run = "sniparuste-ocr.exe"
+timeout = 30

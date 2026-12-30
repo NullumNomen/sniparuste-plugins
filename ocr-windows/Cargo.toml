@@ -1,0 +1,19 @@
+[package]
+name = "sniparuste-ocr"
+version = "0.1.0"
+edition = "2021"
+description = "Text recognition plugin for Sniparuste, using the engine built into Windows"
+license = "MIT"
+readme = "README.md"
+
+[dependencies.windows]
+version = "0.58"
+features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
+    "Win32_Globalization",
+]
