@@ -5,4 +5,5 @@ name_zh = "识别文字"
 category = "ocr"
 os = "macos"
 run = "sniparuste-ocr"
-timeout = 30
+# Usually under a second, but the first use can take macOS half a minute.
+timeout = 120

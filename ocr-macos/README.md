@@ -22,6 +22,7 @@ the clipboard.
 ## What to expect
 
 It reads the languages of your system settings, and Chinese, Japanese and English in any case.
+A normal snip takes well under a second. The first one can take half a minute or more.
 Check what matters: single characters can be wrong, and spaces between Chinese and English vary.
 
 ## Build
