@@ -2,5 +2,7 @@
 api = 1
 name = "Recognize text"
 name_zh = "识别文字"
+category = "ocr"
+os = "windows"
 run = "sniparuste-ocr.exe"
 timeout = 30

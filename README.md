@@ -3,9 +3,9 @@
 Plugins for [Sniparuste](https://github.com/NullumNomen/sniparuste), the screenshot and pin
 tool. Each one adds a button to the snipping toolbar and an entry to the menu of pins.
 
-| Plugin | What it does |
-| :-- | :-- |
-| [ocr-windows](ocr-windows) | Recognizes text with the engine built into Windows. Works offline. |
+| Plugin | Category | System | What it does |
+| :-- | :-- | :-- | :-- |
+| [ocr-windows](ocr-windows) | Text recognition | Windows | Recognizes text with the engine built into Windows. Works offline. |
 
 ## Install
 
@@ -18,8 +18,8 @@ Plugins are ordinary programs, so install only those you trust.
 ## Adding a plugin
 
 Each plugin has its own folder with a `plugin.toml`, as described in the
-[Sniparuste README](https://github.com/NullumNomen/sniparuste#plugins). List the folder in
-`Cargo.toml` as well.
+[Sniparuste README](https://github.com/NullumNomen/sniparuste#plugins). Set `category` and `os` there,
+and list the folder in `Cargo.toml` and in the table above.
 
 ```powershell
 cargo test --workspace
