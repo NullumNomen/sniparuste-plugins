@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, macos]
     tags: ["*-v*"]
   pull_request:
 
@@ -24,7 +24,7 @@ jobs:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           New-Item -ItemType Directory out | Out-Null
-          foreach ($dir in Get-ChildItem -Directory | Where-Object { Test-Path "$_/plugin.toml" }) {
+          foreach ($dir in Get-ChildItem -Directory | Where-Object { (Test-Path "$_/plugin.toml") -and -not (Select-String "$_/plugin.toml" -Pattern '^os = "macos"' -Quiet) }) {
             $id = $dir.Name
             # A tag releases only its own plugin.
             if ($env:TAG -and $env:TAG -notmatch "^$([regex]::Escape($id))-v\d") { continue }
@@ -38,25 +38,53 @@ jobs:
             $hash = (Get-FileHash "out/$zip" -Algorithm SHA256).Hash.ToLower()
             "$hash  $zip" | Set-Content "out/$zip.sha256"
           }
-          if (-not (Get-ChildItem out)) { throw "No plugin belongs to the tag $env:TAG" }
       - uses: actions/upload-artifact@v7
         with:
           name: windows-x64
           path: out/
 
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and package
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          mkdir out pack
+          for script in */build.sh; do
+            id=$(dirname "$script")
+            # A tag releases only its own plugin.
+            if [ -n "$TAG" ] && [ "${TAG%-v*}" != "$id" ]; then continue; fi
+            "$script"
+            run=$(sed -n 's/^run = "\(.*\)"/\1/p' "$id/plugin.toml")
+            mkdir "pack/$id"
+            cp "$id/$run" "$id/plugin.toml" "$id/README.md" LICENSE "pack/$id"
+            zip="${TAG:-$id-dev}-macos-arm64.zip"
+            ditto -c -k --keepParent "pack/$id" "out/$zip"
+            (cd out && shasum -a 256 "$zip" > "$zip.sha256")
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-arm64
+          path: out/
+
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: windows-x64
+          merge-multiple: true
           path: out
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
+        run: |
+          # Fails if no plugin belongs to the tag.
+          ls out/*.zip
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag

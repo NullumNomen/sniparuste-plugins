@@ -1,0 +1,8 @@
+# Text recognition with the engine built into macOS.
+api = 1
+name = "Recognize text"
+name_zh = "识别文字"
+category = "ocr"
+os = "macos"
+run = "sniparuste-ocr"
+timeout = 30
